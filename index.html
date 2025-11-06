@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sequential Game Tree Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%);
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(33, 150, 243, 0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #1565c0;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(21, 101, 192, 0.2);
+        }
+
+        h2 {
+            color: #1976d2;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #90caf9;
+            padding-bottom: 10px;
+        }
+
+        .game-tree-section {
+            background: linear-gradient(135deg, #f0f7ff 0%, #e3f2fd 100%);
+            padding: 80px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px solid #90caf9;
+        }
+
+        .tree-container {
+            background: #2c3e50;
+            border-radius: 15px;
+            padding: 50px 50px;
+            margin: 30px 0;
+            position: relative;
+            overflow-x: auto;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .tree-content {
+            min-width: 1200px;
+            position: relative;
+            height: 600px;
+        }
+
+        /* Decision nodes */
+        .decision-label {
+            position: absolute;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        .sr-label {
+            top: 20px;
+            left: 50px;
+        }
+
+        .wn-label {
+            top: 140px;
+            left: 50px;
+        }
+
+        /* Node circles */
+        .node {
+            position: absolute;
+            width: 25px;
+            height: 25px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            border: 3px solid white;
+            z-index: 10;
+        }
+
+        /* Strategy labels */
+        .strategy-label {
+            position: absolute;
+            background: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 300;
+            font-size: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transform: rotate(-10deg);
+            color: #2c3e50;
+        }
+
+        /* Lines connecting nodes */
+        .line {
+            position: absolute;
+            background: white;
+            height: 3px;
+            transform-origin: left center;
+        }
+
+        /* Payoff boxes */
+        .payoff-box {
+            position: absolute;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            border: 2px solid #90caf9;
+        }
+
+        .payoff-label {
+            font-weight: bold;
+            color: #1565c0;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .payoff-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        /* Nash equilibrium indicator */
+        .nash-indicator {
+            position: absolute;
+            bottom: 100px;
+            right: 100px;
+            color: #ff6b6b;
+            font-size: 48px;
+            font-weight: bold;
+            font-style: italic;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .nash-arrow {
+            position: absolute;
+            bottom: 180px;
+            right: 100px;
+            color: #ff6b6b;
+            font-size: 60px;
+            font-weight: bold;
+        }
+
+        .answer-section {
+            background: linear-gradient(135deg, #f5faff 0%, #ebf5ff 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 2px solid #64b5f6;
+            min-height: 300px;
+        }
+
+        .answer-content {
+            color: #333;
+            font-size: 1.05em;
+            line-height: 1.8;
+        }
+
+        .answer-content p {
+            margin-bottom: 15px;
+        }
+
+        .answer-content ul, .answer-content ol {
+            margin-left: 30px;
+            margin-bottom: 15px;
+        }
+
+        .answer-content li {
+            margin-bottom: 8px;
+        }
+
+        .highlight-box {
+            background: #e3f2fd;
+            border-left: 5px solid #1976d2;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .highlight-box-pink {
+            background: #f5c1ff;
+            border-left: 5px solid #d034d5;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .highlight-box-blue {
+            background: #aed0ff;
+            border-left: 5px solid #3c33e1;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .highlight-box-green {
+            background: #aeffc9;
+            border-left: 5px solid #33e139;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .highlight-box-orange {
+            background: #f0ffae;
+            border-left: 5px solid #e1bb33;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            h2 {
+                font-size: 1.4em;
+            }
+
+            .tree-container {
+                padding: 30px 15px;
+            }
+        }
+
+        /* Specific positioning for the game tree */
+        .node1 { top: 80px; left: 300px; }
+        .node2 { top: 180px; left: 180px; }
+        .node3 { top: 280px; left: 550px; }
+        
+        .line1 { top: 95px; left: 325px; width: 200px; transform: rotate(-25deg); }
+        .line2 { top: 95px; left: 325px; width: 260px; transform: rotate(15deg); }
+        .line3 { top: 195px; left: 205px; width: 180px; transform: rotate(-30deg); }
+        .line4 { top: 195px; left: 205px; width: 200px; transform: rotate(20deg); }
+        .line5 { top: 295px; left: 575px; width: 180px; transform: rotate(-25deg); }
+        .line6 { top: 295px; left: 575px; width: 200px; transform: rotate(18deg); }
+
+        .label-premium { top: 50px; left: 380px; }
+        .label-organic { top: 130px; left: 620px; }
+        .label-enter1-left { top: 150px; left: 90px; }
+        .label-wait1 { top: 210px; left: 250px; }
+        .label-enter1-right { top: 250px; left: 450px; }
+        .label-wait2 { top: 320px; left: 760px; }
+
+        .payoff1 { top: 240px; left: 50px; }
+        .payoff2 { top: 260px; left: 280px; }
+        .payoff3 { top: 360px; left: 430px; }
+        .payoff4 { top: 380px; left: 760px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Sequential Game Tree Analysis</h1>
+        
+        <div class="game-tree-section">
+            <h2>Game Tree Diagram</h2>
+            
+            <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Tree Template</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 60px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .tree-wrapper {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 50px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .tree-container {
+            position: relative;
+            width: 800px;
+            height: 500px;
+        }
+
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        line {
+            stroke: #b0bec5;
+            stroke-width: 2;
+        }
+
+        /* Player labels */
+        .player-label {
+            position: absolute;
+            font-size: 16px;
+            font-weight: bold;
+            color: #a81048;
+        }
+
+        .player1-label {
+            color: #e53935;
+        }
+
+        .player2-label {
+            color: #e53935;
+        }
+
+        /* Strategy labels */
+        .strategy-label {
+            position: absolute;
+            font-size: 10px;
+            color: #546e7a;
+        }
+
+        .strategy-red {
+            color: #e53935;
+        }
+
+        /* Payoff labels */
+        .payoff {
+            position: absolute;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .payoff-p1 {
+            color: #ff59ee;
+        }
+
+        .payoff-p2 {
+            color: #ff59ee;
+        }
+
+        .payoff-p3 {
+            color: #4995ff;
+        }
+        .payoff-p4 {
+            color: #4995ff;
+        }
+        .payoff-p5 {
+            color: #23dd39;
+        }
+        .payoff-p6 {
+            color: #23dd39;
+        }
+        .payoff-p7 {
+            color: #ea8220;
+        }
+        .payoff-p8 {
+            color: #ea8220;
+        }
+
+        /* Decision nodes */
+        .node {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #78909c;
+            border: 2px solid #37474f;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .node-player2 {
+            background: #ef5350;
+            border-color: #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="highlight-box">
+        <h3 style="color: #1976d2; margin-bottom: 10px;">Backward Induction Analysis:</h3>
+        <p>This problem could have different approaches depending on how the preson interpreted the data. <br> That's why I want to state some things that I assume / use in my solution that my colleagues (hi there!) could interpret other way: <br>
+            <br> 1) I assume that the revenue of StreamVision for Year3 stays the same as for Year2 <br>
+            2) Marketing and development costs of StreamVision are stated for 2 years in the table that we were given, so in some calculation I will divide by 2 to account for 1 year.<br>
+            3) WatchNow doesn't have Marketing Costs, it only has 800k or 500k (depending from the year) of development costs
+            4) All payoffs are presented in two-years period together (calculations are present)
+             
+
+        </p>
+    </div>
+
+    <div class="tree-wrapper">
+        <div class="tree-container">
+            <!-- SVG for lines -->
+            <svg>
+                <!-- Player 1's branches -->
+                <line x1="350" y1="80" x2="200" y2="200" />
+                <line x1="350" y1="80" x2="500" y2="200" />
+                
+                <!-- Player 2's left branches -->
+                <line x1="200" y1="200" x2="120" y2="340" />
+                <line x1="200" y1="200" x2="280" y2="340" />
+                
+                <!-- Player 2's right branches -->
+                <line x1="500" y1="200" x2="420" y2="340" />
+                <line x1="500" y1="200" x2="580" y2="340" />
+            </svg>
+
+            <!-- Player 1 node and label -->
+            <div class="node" style="left: 350px; top: 80px;"></div>
+            <div class="player-label player1-label" style="left: 310px; top: 25px;">StreamVision</div>
+
+            <!-- Player 1 strategy labels -->
+            <div class="strategy-label" style="left: 210px; top: 95px;">PREMIUM</div>
+            <div class="strategy-label" style="left: 460px; top: 95px;">ORGANIC</div>
+
+            <!-- Player 2 nodes and labels -->
+            <div class="node node-player2" style="left: 200px; top: 200px;"></div>
+            <div class="player-label player2-label" style="left: 155px; top: 175px;">WatchNow</div>
+            
+            <div class="node node-player2" style="left: 500px; top: 200px;"></div>
+            <div class="player-label player2-label" style="left: 455px; top: 175px;">WatchNow</div>
+
+            <!-- Player 2 strategy labels - left side -->
+            <div class="strategy-label strategy-red" style="left: 115px; top: 240px;">enter after 1st year</div>
+            <div class="strategy-label strategy-red" style="left: 250px; top: 240px;">wait and enter after 2rd year</div>
+
+            <!-- Player 2 strategy labels - right side -->
+            <div class="strategy-label strategy-red" style="left: 415px; top: 240px;">enter after 1st year</div>
+            <div class="strategy-label strategy-red" style="left: 550px; top: 240px;">wait and enter after 2rd year</div>
+
+            <!-- Payoffs -->
+            <div class="payoff" style="left: 100px; top: 360px;">
+                <span class="payoff-p1">SV: 1.586.776</span>,<br><span class="payoff-p2"> WN: -290.209</span>
+            </div>
+
+            <div class="payoff" style="left: 260px; top: 360px;">
+                <span class="payoff-p3">SV: 1.983.471</span>, <br> <span class="payoff-p4">WN: 163.636k</span>
+            </div>
+
+            <div class="payoff" style="left: 400px; top: 360px;">
+                <span class="payoff-p5">SV: 1.041.332</span>, <br> <span class="payoff-p6">WN: 581.888</span>
+            </div>
+
+            <div class="payoff" style="left: 555px; top: 360px;">
+                <span class="payoff-p7">SV: 2.396.000</span>, <br> <span class="payoff-p8">WN: 854.545</span>
+            </div>
+        </div>
+
+        <!-- <img src="table.png" style="width: 700px"> -->
+
+
+
+    <div class="payoff">
+        
+        <p> Each box color represents each branch in the tree. It's color-coded for your convenience.<br>
+            <br>
+        </p>
+    </div> 
+
+    <div class="highlight-box-pink">
+        <h3 style="color: #ff59ee; margin-bottom: 10px;">Backward Induction Analysis if SV goes PREMIUM :</h3>
+        <p> SV if WN enters after the 1st year :<br> 🌸 Take the revenue from Year1 -> subtract marketing and dev costs -> add 60% of revenue for Year2, 
+            as we assume that revenue for Year2 is the same for Year3 and subtract marketing and dev costs-> divide this sum on (1+r)^2, where r = 0.1 and ^2 is for 2 years of discounting.
+
+            <br><br>
+            ((4.8m$ - 600k$ - 1.2m$) + ((1.2m$ * 0.6) - 600k$ - 1.2m$)) / (1+0.1)^2  =  1920000 / 1.21 = 1.586.776
+            <br><br><br><br>
+            WN if it enters after the 1st year :<br> 🌸 We take the 40 $ of the revenue of SV for year2 and subtract the dev costs that WN needs to pay (remember WN doesn't have marketing costs) and then discount it for this one year.<br> <br>
+            1.2m$ * 0.4 = 480k<br>
+            480k - 800k = -320k<br>
+            -320k/1.1 = - 290.909
+
+        </p>
+    </div>
+
+    <div class="highlight-box-blue">
+        <h3 style="color: #4745ec; margin-bottom: 10px;">Backward Induction Analysis if SV goes PREMIUM:</h3>
+        <p> SV if WN waits and enters after the 2nd year :<br> 🌐 From the SV's revenue over 2 years subtract marketing/dev costs and discount for 2 years.
+
+            <br><br>
+            6m$ - 3.6m$ = 2.400.000<br>
+            2.400.000 / 1,21 = 1.983.471
+            <br><br><br><br>
+            WN if it waits and afters the 2nd year :<br> 🌐 Considering that SV's revenue for year3 = revenue of year2: <br> Take 40% of the revenue of year3 and subtract the dev costs (now it's 500k and not 800k). p.s a reminder that WN has no marketing costs.<br> And also discount it for one year<br> <br>
+            1.2m$ * 0.4 = 480k$<br>
+            480k - 500k = 180k$<br>
+            180k$/1.1 = 163.636k$
+
+            <br> I will compare these gains for the year with the money that Wn could have saved for these years (800k-500k = 300k). If this payoff would exceed 300k, WN would undoubtedly enter, but (as we don't know anything about the intentions in the company in either long or short run, I would say that thay could obstain and just not enter to. But this requires additional info)
+
+        </p>
+    </div>
+
+
+    <div class="highlight-box-green">
+        <h3 style="color: #048202; margin-bottom: 10px;">Backward Induction Analysis if SV goes ORGANIC:</h3>
+        <p> SV if WN enters after the 1st year :<br> 🍀  Take the revenue from Year1 -> subtract marketing and dev costs -> add 60% of revenue for Year2, 
+            as we assume that revenue for Year2 is the same for Year3 and subtract marketing and dev costs-> divide this sum on (1+r)^2, where r = 0.1 and ^2 is for 2 years of discounting.
+
+            <br><br>
+            ((1.2m$ - 450k$ - 600k$) + ((3.6m$ * 0.6) - 450k$ - 600k$)) / (1+0.1)^2  =  1.260.000 / 1.21 = 1.041.322
+            <br><br>
+            WN if it enters after the 1st year :<br> 🍀 We take the 40 $ of the revenue of SV for year2 and subtract the dev costs that WN needs to pay (remember WN doesn't have marketing costs) and then discount it for this one year.<br> <br>
+            3.6m$ * 0.4 = 1.440.000$<br>
+            1.440.000 - 800k = 640k<br>
+            640k/1.1 = 581.818$
+
+        </p>
+    </div>
+    <div class="highlight-box-orange">
+        <h3 style="color: #ff9100; margin-bottom: 10px;">Backward Induction Analysis if SV goes PREMIUM:</h3>
+        <p> SV if WN waits and enters after the 2nd year :<br> 📙 From the SV's revenue over 2 years subtract marketing/dev costs and discount for 2 years.
+
+            <br><br>
+            5m$ - 900k$ - 1.2m$ = 2.900.000<br>
+            2.900.000 / 1,21 = 2.396.694
+            <br><br><br><br>
+            WN if it waits and afters the 2nd year :<br> 📙 Considering that SV's revenue for year3 = revenue of year2: <br> Take 40% of the revenue of year3 and subtract the dev costs (now it's 500k and not 800k). p.s a reminder that WN has no marketing costs.<br> And also discount it for one year<br> <br>
+            3.6m$ * 0.4 = 1.440.000$<br>
+            1.440.000$ - 500k = 940k$<br>
+            940k$/1.1 = 854.545$
+
+            <br> I will compare these gains for the year with the money that Wn could have saved for these years (800k-500k = 300k). If this payoff would exceed 300k (which it does), WN would undoubtedly enter. So this case is definite.
+
+        </p>
+    </div>
+
+    </div>
+</body>
+</html>
+
+           
+        </div>
+
+        <div class="answer-section">
+            <h2>📝 Sequential Game Analysis & Strategic Recommendation</h2>
+            <div class="answer-content">
+                <!-- INSERT YOUR ANSWER HERE -->
+                
+                
+
+                <div class="highlight-box">
+                    <h3 style="color: #1976d2; margin-bottom: 10px;">Backward Induction Analysis:</h3>
+                    <p>So, conducting analysis, the Nash Equilibrium is at SV-organic and WN-watch and enter aftyer the 2nd year</p>
+                </div>
+
+                
+
+                <!-- END OF ANSWER SECTION -->
+            </div>
+        </div>
+    </div>
+</body>
+</html>
